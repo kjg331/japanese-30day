@@ -1071,20 +1071,52 @@ const CORE_VERBS = [
 ];
 const CONV_PATTERNS = [
   {
-    "tag": "희망 (~고 싶어요)",
+    "tag": "요청 (~해 주세요)",
+    "formula": "동사 て형 + ください",
+    "ex": "あたためて ください。",
+    "exJp": "温めて ください。",
+    "ko": "데워 주세요.",
+    "tip": "とって ください(찍어주세요), いって ください(가주세요)처럼 행동 부탁의 기본"
+  },
+  {
+    "tag": "허락 (~해도 될까요?)",
+    "formula": "동사 て형 + も いいですか",
+    "ex": "しちゃくしても いいですか。",
+    "exJp": "試着しても いいですか。",
+    "ko": "입어봐도 될까요?",
+    "tip": "ためしても いいですか(테스트해봐도 될까요?), 사진 찍어도 될까요 등에 만능"
+  },
+  {
+    "tag": "가능 (~되나요? / ~할 수 있나요?)",
+    "formula": "명사 + できますか / 동사 가능형 + ますか",
+    "ex": "カードで はらえますか。",
+    "exJp": "カードで 払えますか。",
+    "ko": "카드로 결제 되나요?",
+    "tip": "めんぜいできますか(면세 되나요?), りょうがえできますか(환전 되나요?)"
+  },
+  {
+    "tag": "희망 (~하고 싶어요)",
     "formula": "동사 ます 빼고 + たいです",
     "ex": "すしを たべたいです。",
     "exJp": "寿司を 食べたいです。",
     "ko": "초밥을 먹고 싶어요.",
-    "tip": "いきます → いきたいです(가고 싶어요), みます → みたいです(보고 싶어요)"
+    "tip": "あずけたいです(맡기고 싶어요), いきたいです(가고 싶어요)"
   },
   {
-    "tag": "과거 (~했어요)",
+    "tag": "정중한 부탁 (~해 주실 수 있나요?)",
+    "formula": "동사 て형 + もらえますか",
+    "ex": "にもつを あずかってもらえますか。",
+    "exJp": "荷物を 預かってもらえますか。",
+    "ko": "짐을 맡길 수 있나요?",
+    "tip": "~てください보다 훨씬 부드럽고 정중한 현지인 표현입니다."
+  },
+  {
+    "tag": "과거 (~했어요 / ~였어요)",
     "formula": "ます → ました / い → かったです",
     "ex": "きのう きょうとに いきました。",
     "exJp": "昨日 京都に 行きました。",
     "ko": "어제 교토에 갔어요.",
-    "tip": "형용사는 おいしい → おいしかったです(맛있었어요)"
+    "tip": "형용사는 おいしい → おいしかったです(맛있었어요), たのしかったです(즐거웠어요)"
   },
   {
     "tag": "진행·상태 (~하고 있어요)",
@@ -1092,7 +1124,7 @@ const CONV_PATTERNS = [
     "ex": "にほんごを べんきょうしています。",
     "exJp": "日本語を 勉強しています。",
     "ko": "일본어를 공부하고 있어요.",
-    "tip": "지금 하는 행동이나 상태(すんでいます=살고 있어요)에 씁니다."
+    "tip": "みているだけです(그냥 보는 중이에요), あめが ふっています(비가 오고 있어요)"
   },
   {
     "tag": "이유·연결 (~라서 / ~이지만)",
@@ -1100,7 +1132,7 @@ const CONV_PATTERNS = [
     "ex": "やすいから かいました。",
     "exJp": "安いから 買いました。",
     "ko": "싸서 샀어요.",
-    "tip": "おいしいけど ちょっと からいです(맛있지만 조금 매워요)"
+    "tip": "ちいさいから(작아서), おいしいけど ちょっと からいです(맛있지만 좀 매워요)"
   }
 ];
 const WH_WORDS = [
@@ -3222,8 +3254,8 @@ function renderCore() {
   } else {
     tabHtml = `
       <section class="mb-7">
-        <h3 class="text-sm font-bold mb-1">말이 길어지는 핵심 변형 4가지</h3>
-        <p class="text-xs text-stone-500 mb-3">희망·과거·진행·이유 표현을 붙이면 기본 대화가 가능해집니다.</p>
+        <h3 class="text-sm font-bold mb-1">여행·일상 필수 문장 구조 8가지</h3>
+        <p class="text-xs text-stone-500 mb-3">요청·허락·가능·희망·부탁·과거·진행·이유 8개 틀만 알면 30일 회화가 통째로 이해됩니다.</p>
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           ${CONV_PATTERNS.map(p => `
             <div class="p-4 rounded-2xl bg-white dark:bg-[#181816] border border-stone-200/80 dark:border-stone-800">
@@ -3332,6 +3364,29 @@ function toggleDialogueComplete(dlgId) {
   else state.completedDialogues.push(dlgId);
   saveState();
   render();
+}
+
+
+function getPhraseStructure(it) {
+  const k = it.kana || '';
+  if (k.includes('ても いいですか')) return { tag: '허락', formula: '[동사て] + もいいですか (~해도 될까요?)' };
+  if (k.includes('ってもらえますか')) return { tag: '정중한 부탁', formula: '[동사て] + もらえますか (~해 주실 수 있나요?)' };
+  if (k.includes('たいです')) return { tag: '희망', formula: '[동사ます어간] + たいです (~하고 싶어요)' };
+  if (k.includes('できますか') || k.includes('はらえますか') || k.includes('はいれますか')) return { tag: '가능', formula: '~できますか / 가능형 (~되나요? / ~할 수 있나요?)' };
+  if (k.includes('て ください') || k.includes('てください') || k.includes('でください')) return { tag: '요청', formula: '[동사て] + ください (~해 주세요)' };
+  if (k.includes('を ください') || k.includes('ください。')) return { tag: '주문·요청', formula: '[명사] + を ください (~을/를 주세요)' };
+  if (k.includes('は どこですか') || k.includes('どこに ありますか')) return { tag: '위치 질문', formula: '[장소/물건] + は どこですか (~은 어디인가요?)' };
+  if (k.includes('は ありますか')) return { tag: '유무 질문', formula: '[명사] + は ありますか (~은 있나요?)' };
+  if (k.includes('で おねがいします') || k.includes('へ おねがいします') || k.includes('おねがいします')) return { tag: '정중 요청', formula: '[수단/대상] + お願いします (~로 부탁합니다)' };
+  if (k.includes('ています') || k.includes('ている')) return { tag: '진행·상태', formula: '[동사て] + います (~하고 있어요)' };
+  if (k.includes('かったです') || k.includes('ました。') || k.includes('ました')) return { tag: '과거', formula: '~ました / ~かったです (~했어요 / ~였어요)' };
+  if (k.includes('は なんですか') || k.includes('なんじ') || k.includes('いくらですか') || k.includes('どれですか') || k.includes('なんばんせん') || k.includes('どのくらい') || k.includes('どこで')) return { tag: '의문사 질문', formula: '의문사 + ~ですか / ~ますか (질문)' };
+  if (k.includes('ませんか') || k.includes('いません') || k.includes('いりません')) return { tag: '부정', formula: '~ません (~하지 않습니다 / 필요 없어요)' };
+  if (k.includes('ましょう')) return { tag: '제안', formula: '[동사] + ましょう (~합시다)' };
+  if (k.includes('ですね')) return { tag: '공감·감탄', formula: '[형용사] + ですね (~하네요)' };
+  if (k.includes('ですか') || k.includes('ますか')) return { tag: '질문', formula: '문장 끝 + か (~입니까? / ~하나요?)' };
+  if (k.includes('です')) return { tag: '정중 서술', formula: '[명사/형용사] + です (~입니다)' };
+  return { tag: '기본 표현', formula: '상황별 필수 관용 표현' };
 }
 
 function renderPractice() {
@@ -3469,7 +3524,11 @@ function renderPractice() {
                     ${!showKanaOnly && hasKanjiDiff ? `<div class="jp-font text-xs text-stone-400 mt-0.5">${it.kana}</div>` : ''}
                     ${!hideRomaji ? `<div class="text-xs text-stone-400 mt-0.5">${it.rom}</div>` : ''}
                     <div class="text-sm font-medium text-stone-700 dark:text-stone-200 mt-1.5">${it.ko}</div>
-                    <div class="text-xs text-stone-400 mt-0.5">${it.note}</div>
+                    <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                      <span class="px-1.5 py-0.5 rounded bg-ink-50 dark:bg-ink-600/20 text-ink-700 dark:text-blue-200 text-[10px] font-semibold">${getPhraseStructure(it).tag}</span>
+                      <span class="text-[11px] text-stone-500 dark:text-stone-400">${getPhraseStructure(it).formula}</span>
+                    </div>
+                    <div class="text-[11px] text-stone-400 mt-1">${it.note}</div>
                   `}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
